@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HackOps - Hackathon Operations Platform</title>
+    <!-- Tailwind CSS via CDN for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+
+    <!-- Top Navigation & Countdown -->
+    <header class="border-b border-slate-800 bg-slate-900/80 sticky top-0 z-50 backdrop-blur">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-4">
+            <div>
+                <h1 class="text-xl font-bold tracking-tight text-indigo-400">⚡ HackOps Portal</h1>
+                <p class="text-xs text-slate-400">RBU Blockchain Chapter Operations</p>
+            </div>
+
+            <!-- Deadline Countdown -->
+            <div class="flex items-center gap-2 bg-slate-800/90 px-4 py-2 rounded-lg border border-slate-700">
+                <span class="text-xs uppercase text-slate-400 font-semibold tracking-wider">Deadline:</span>
+                <span id="countdown" class="font-mono text-sm text-amber-400 font-bold">Calculating...</span>
+                <span id="status-badge" class="ml-2 text-xs px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">Active</span>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <div class="flex gap-2">
+                <button onclick="switchTab('admin')" id="tab-admin-btn" class="px-3 py-1.5 rounded-md text-sm font-medium bg-indigo-600 text-white transition">Admin Dashboard</button>
+                <button onclick="switchTab('create')" id="tab-create-btn" class="px-3 py-1.5 rounded-md text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Register Team</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-6">
+
+        <!-- ================= VIEW 1: ADMIN DASHBOARD ================= -->
+        <section id="view-admin" class="space-y-6">
+
+            <!-- Metrics Overview -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
+                    <p class="text-xs text-slate-400 font-medium">Total Registered Teams</p>
+                    <p id="metric-teams" class="text-2xl font-bold text-white mt-1">0</p>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
+                    <p class="text-xs text-slate-400 font-medium">Total Participants</p>
+                    <p id="metric-participants" class="text-2xl font-bold text-indigo-400 mt-1">0</p>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
+                    <p class="text-xs text-slate-400 font-medium">Accepted Teams</p>
+                    <p id="metric-accepted" class="text-2xl font-bold text-emerald-400 mt-1">0</p>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
+                    <p class="text-xs text-slate-400 font-medium">Avg Team Size</p>
+                    <p id="metric-avg" class="text-2xl font-bold text-amber-400 mt-1">0.0</p>
+                </div>
+            </div>
+
+            <!-- Filters & Actions -->
+            <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl flex flex-wrap gap-3 items-center justify-between">
+                <div class="flex flex-wrap gap-3 items-center flex-1">
+                    <input type="text" id="search-input" oninput="renderTable()" placeholder="Search team or member email..." class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm w-64 focus:outline-none focus:border-indigo-500" />
+
+                    <select id="filter-track" onchange="renderTable()" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500">
+            <option value="ALL">All Tracks</option>
+            <option value="DeFi & Fintech">DeFi & Fintech</option>
+            <option value="AI & Web3">AI & Web3</option>
+            <option value="Public Goods">Public Goods</option>
+            <option value="Infra & Tooling">Infra & Tooling</option>
+          </select>
+
+                    <select id="filter-status" onchange="renderTable()" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500">
+            <option value="ALL">All Statuses</option>
+            <option value="Draft">Draft</option>
+            <option value="Under Review">Under Review</option>
+            <option value="Accepted">Accepted</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+                </div>
+
+                <div class="flex gap-2">
+                    <button onclick="exportCSV()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5">
+            📥 Export CSV
+          </button>
+                    <button onclick="resetData()" class="bg-slate-800 hover:bg-rose-950 hover:text-rose-400 border border-slate-700 px-3 py-1.5 rounded-lg text-sm transition">
+            Reset Demo Data
+          </button>
+                </div>
+            </div>
+
+            <!-- Teams Table -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm text-slate-300">
+                        <thead class="bg-slate-950/70 border-b border-slate-800 text-xs text-slate-400 uppercase">
+                            <tr>
+                                <th class="px-4 py-3">Team Name</th>
+                                <th class="px-4 py-3">Track</th>
+                                <th class="px-4 py-3">Members (Max 4)</th>
+                                <th class="px-4 py-3">Status</th>
+                                <th class="px-4 py-3">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="teams-tbody" class="divide-y divide-slate-800">
+                            <!-- Dynamically Populated -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="empty-state" class="hidden p-8 text-center text-slate-500">
+                    No teams found matching the active filters.
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= VIEW 2: CREATE TEAM FORM ================= -->
+        <section id="view-create" class="hidden max-w-2xl mx-auto bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl">
+            <h2 class="text-xl font-bold mb-1 text-white">Create New Team</h2>
+            <p class="text-xs text-slate-400 mb-6">Register your team (1 to 4 members max). All emails must be unique.</p>
+
+            <form id="team-form" onsubmit="handleCreateTeam(event)" class="space-y-5">
+                <div>
+                    <label class="block text-xs uppercase font-semibold text-slate-400 mb-1">Team Name</label>
+                    <input type="text" id="form-team-name" required placeholder="e.g. ZeroKnowledge Squad" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
+                </div>
+
+                <div>
+                    <label class="block text-xs uppercase font-semibold text-slate-400 mb-1">Target Track</label>
+                    <select id="form-track" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+            <option value="DeFi & Fintech">DeFi & Fintech</option>
+            <option value="AI & Web3">AI & Web3</option>
+            <option value="Public Goods">Public Goods</option>
+            <option value="Infra & Tooling">Infra & Tooling</option>
+          </select>
+                </div>
+
+                <!-- Members Section -->
+                <div class="border-t border-slate-800 pt-4">
+                    <div class="flex justify-between items-center mb-3">
+                        <span class="text-xs uppercase font-semibold text-slate-400">Team Members (<span id="member-count-badge">1</span>/4)</span>
+                        <button type="button" id="btn-add-member" onclick="addMemberInput()" class="text-xs bg-indigo-600/30 text-indigo-300 border border-indigo-500/40 hover:bg-indigo-600 hover:text-white px-2.5 py-1 rounded transition">
+              + Add Member
+            </button>
+                    </div>
+
+                    <div id="members-container" class="space-y-3">
+                        <!-- First Member (Default Leader) -->
+                        <div class="member-row p-3 rounded-lg bg-slate-950 border border-slate-800 flex gap-2 items-center">
+                            <input type="text" placeholder="Full Name" required class="member-name flex-1 bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white" />
+                            <input type="email" placeholder="Email" required class="member-email flex-1 bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white" />
+                            <span class="text-xs px-2 py-1 bg-indigo-900/40 text-indigo-400 rounded border border-indigo-700/50">Leader</span>
+                        </div>
+                    </div>
+                    <p id="form-error" class="text-xs text-rose-400 mt-2 hidden"></p>
+                </div>
+
+                <button type="submit" id="submit-team-btn" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-lg text-sm transition">
+          Register Team
+        </button>
+            </form>
+        </section>
+
+        <!-- Team Details Modal -->
+        <div id="detail-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+            <div class="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-2xl p-6 shadow-2xl relative">
+                <button onclick="closeModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg">✕</button>
+                <h3 id="modal-team-name" class="text-lg font-bold text-white mb-1"></h3>
+                <p id="modal-track" class="text-xs text-indigo-400 font-semibold mb-4"></p>
+
+                <h4 class="text-xs uppercase text-slate-400 font-semibold mb-2">Members</h4>
+                <div id="modal-members" class="space-y-2 mb-6"></div>
+
+                <div class="border-t border-slate-800 pt-4 flex justify-between items-center">
+                    <span class="text-xs text-slate-400">Created: <span id="modal-date"></span></span>
+                    <button onclick="closeModal()" class="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs rounded-lg">Close</button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // ================= 1. DEFAULT DATA SEEDING =================
+        const SEED_TEAMS = [{
+            id: "T-101",
+            name: "Satoshi Builders",
+            track: "DeFi & Fintech",
+            status: "Accepted",
+            createdAt: "2026-10-14 18:30",
+            members: [{
+                name: "Aarav Sharma",
+                email: "aarav@rbu.edu",
+                role: "Leader"
+            }, {
+                name: "Pooja Patel",
+                email: "pooja@rbu.edu",
+                role: "Member"
+            }]
+        }, {
+            id: "T-102",
+            name: "Neural Chains",
+            track: "AI & Web3",
+            status: "Under Review",
+            createdAt: "2026-10-14 20:10",
+            members: [{
+                name: "Rohan Verma",
+                email: "rohan@rbu.edu",
+                role: "Leader"
+            }, {
+                name: "Sneha Nair",
+                email: "sneha@rbu.edu",
+                role: "Member"
+            }, {
+                name: "Kunal Ghosh",
+                email: "kunal@rbu.edu",
+                role: "Member"
+            }]
+        }, {
+            id: "T-103",
+            name: "Green Ledger",
+            track: "Public Goods",
+            status: "Draft",
+            createdAt: "2026-10-14 21:00",
+            members: [{
+                name: "Aditi Rao",
+                email: "aditi@rbu.edu",
+                role: "Leader"
+            }]
+        }];
+
+        // Read or initialize teams from LocalStorage
+        function getTeams() {
+            const stored = localStorage.getItem("hackops_teams");
+            if (!stored) {
+                localStorage.setItem("hackops_teams", JSON.stringify(SEED_TEAMS));
+                return SEED_TEAMS;
+            }
+            return JSON.parse(stored);
+        }
+
+        function saveTeams(teams) {
+            localStorage.setItem("hackops_teams", JSON.stringify(teams));
+        }
+
+        // ================= 2. DEADLINE COUNTDOWN =================
+        // Set target deadline: October 15, 2026, 1:00 PM IST
+        const DEADLINE = new Date("2026-10-15T13:00:00+05:30").getTime();
+
+        function updateCountdown() {
+            const now = new Date().getTime();
+            const distance = DEADLINE - now;
+
+            const countdownEl = document.getElementById("countdown");
+            const badgeEl = document.getElementById("status-badge");
+            const submitBtn = document.getElementById("submit-team-btn");
+
+            if (distance <= 0) {
+                countdownEl.innerText = "00h 00m 00s (CLOSED)";
+                badgeEl.className = "ml-2 text-xs px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30";
+                badgeEl.innerText = "Submissions Closed";
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.className = "w-full py-2.5 bg-slate-800 text-slate-500 font-semibold rounded-lg text-sm cursor-not-allowed";
+                    submitBtn.innerText = "Deadline Passed";
+                }
+                return;
+            }
+
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+            countdownEl.innerText = `${String(hours).padStart(2, '0')}h ${String(minutes).padStart(2, '0')}m ${String(seconds).padStart(2, '0')}s`;
+        }
+        setInterval(updateCountdown, 1000);
+        updateCountdown();
+
+        // ================= 3. RENDER ADMIN DASHBOARD =================
+        function renderTable() {
+            const teams = getTeams();
+            const searchTerm = document.getElementById("search-input").value.toLowerCase().trim();
+            const trackFilter = document.getElementById("filter-track").value;
+            const statusFilter = document.getElementById("filter-status").value;
+
+            // Update metrics
+            const totalParticipants = teams.reduce((sum, t) => sum + t.members.length, 0);
+            const acceptedTeams = teams.filter(t => t.status === "Accepted").length;
+            document.getElementById("metric-teams").innerText = teams.length;
+            document.getElementById("metric-participants").innerText = totalParticipants;
+            document.getElementById("metric-accepted").innerText = acceptedTeams;
+            document.getElementById("metric-avg").innerText = teams.length ? (totalParticipants / teams.length).toFixed(1) : "0.0";
+
+            // Filter teams
+            const filtered = teams.filter(t => {
+                const matchesSearch = t.name.toLowerCase().includes(searchTerm) ||
+                    t.members.some(m => m.email.toLowerCase().includes(searchTerm) || m.name.toLowerCase().includes(searchTerm));
+                const matchesTrack = trackFilter === "ALL" || t.track === trackFilter;
+                const matchesStatus = statusFilter === "ALL" || t.status === statusFilter;
+                return matchesSearch && matchesTrack && matchesStatus;
+            });
+
+            const tbody = document.getElementById("teams-tbody");
+            const emptyState = document.getElementById("empty-state");
+            tbody.innerHTML = "";
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove("hidden");
+                return;
+            }
+            emptyState.classList.add("hidden");
+
+            filtered.forEach(team => {
+                const tr = document.createElement("tr");
+                tr.className = "hover:bg-slate-800/40 transition";
+
+                // Status color mapping
+                let statusBadge = `<span class="px-2 py-0.5 rounded text-xs border `;
+                if (team.status === "Accepted") statusBadge += `bg-emerald-500/10 text-emerald-400 border-emerald-500/30">Accepted</span>`;
+                else if (team.status === "Rejected") statusBadge += `bg-rose-500/10 text-rose-400 border-rose-500/30">Rejected</span>`;
+                else if (team.status === "Under Review") statusBadge += `bg-amber-500/10 text-amber-400 border-amber-500/30">Under Review</span>`;
+                else statusBadge += `bg-slate-500/10 text-slate-400 border-slate-500/30">Draft</span>`;
+
+                tr.innerHTML = `
+          <td class="px-4 py-3 font-semibold text-white">${team.name}</td>
+          <td class="px-4 py-3 text-xs text-indigo-300">${team.track}</td>
+          <td class="px-4 py-3">
+            <span class="text-xs bg-slate-800 px-2 py-1 rounded text-slate-300 font-mono">${team.members.length}/4</span>
+          </td>
+          <td class="px-4 py-3">${statusBadge}</td>
+          <td class="px-4 py-3 flex items-center gap-2">
+            <select onchange="updateTeamStatus('${team.id}', this.value)" class="bg-slate-950 border border-slate-700 text-xs rounded px-2 py-1 focus:outline-none text-slate-300">
+              <option value="Draft" ${team.status === 'Draft' ? 'selected' : ''}>Draft</option>
+              <option value="Under Review" ${team.status === 'Under Review' ? 'selected' : ''}>Under Review</option>
+              <option value="Accepted" ${team.status === 'Accepted' ? 'selected' : ''}>Accepted</option>
+              <option value="Rejected" ${team.status === 'Rejected' ? 'selected' : ''}>Rejected</option>
+            </select>
+            <button onclick="viewTeamDetails('${team.id}')" class="text-xs bg-slate-800 hover:bg-slate-700 px-2 py-1 rounded text-slate-300">View</button>
+            <button onclick="deleteTeam('${team.id}')" class="text-xs bg-rose-950/40 text-rose-400 border border-rose-800/40 hover:bg-rose-900 px-2 py-1 rounded">✕</button>
+          </td>
+        `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ================= 4. TEAM STATUS & DELETION =================
+        function updateTeamStatus(teamId, newStatus) {
+            const teams = getTeams();
+            const team = teams.find(t => t.id === teamId);
+            if (team) {
+                team.status = newStatus;
+                saveTeams(teams);
+                renderTable();
+            }
+        }
+
+        function deleteTeam(teamId) {
+            if (!confirm("Are you sure you want to delete this team?")) return;
+            let teams = getTeams();
+            teams = teams.filter(t => t.id !== teamId);
+            saveTeams(teams);
+            renderTable();
+        }
+
+        // ================= 5. TEAM CREATION & VALIDATION =================
+        function addMemberInput() {
+            const container = document.getElementById("members-container");
+            const currentCount = container.getElementsByClassName("member-row").length;
+
+            if (currentCount >= 4) {
+                alert("Maximum 4 members allowed per team!");
+                return;
+            }
+
+            const row = document.createElement("div");
+            row.className = "member-row p-3 rounded-lg bg-slate-950 border border-slate-800 flex gap-2 items-center";
+            row.innerHTML = `
+        <input type="text" placeholder="Full Name" required class="member-name flex-1 bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white" />
+        <input type="email" placeholder="Email" required class="member-email flex-1 bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white" />
+        <button type="button" onclick="removeMemberRow(this)" class="text-xs text-rose-400 hover:text-rose-300 px-2 py-1">Remove</button>
+      `;
+            container.appendChild(row);
+            updateMemberCountBadge();
+        }
+
+        function removeMemberRow(btn) {
+            btn.closest(".member-row").remove();
+            updateMemberCountBadge();
+        }
+
+        function updateMemberCountBadge() {
+            const count = document.getElementById("members-container").getElementsByClassName("member-row").length;
+            document.getElementById("member-count-badge").innerText = count;
+            const addBtn = document.getElementById("btn-add-member");
+            if (count >= 4) {
+                addBtn.classList.add("opacity-50", "cursor-not-allowed");
+            } else {
+                addBtn.classList.remove("opacity-50", "cursor-not-allowed");
+            }
+        }
+
+        function handleCreateTeam(event) {
+            event.preventDefault();
+            const errEl = document.getElementById("form-error");
+            errEl.classList.add("hidden");
+            errEl.innerText = "";
+
+            const teamName = document.getElementById("form-team-name").value.trim();
+            const track = document.getElementById("form-track").value;
+
+            const memberRows = document.querySelectorAll(".member-row");
+            const newMembers = [];
+            const formEmails = new Set();
+
+            for (let i = 0; i < memberRows.length; i++) {
+                const name = memberRows[i].querySelector(".member-name").value.trim();
+                const email = memberRows[i].querySelector(".member-email").value.trim().toLowerCase();
+
+                // Check for duplicate within the same form
+                if (formEmails.has(email)) {
+                    errEl.innerText = `Duplicate email found within team form: ${email}`;
+                    errEl.classList.remove("hidden");
+                    return;
+                }
+                formEmails.add(email);
+
+                newMembers.push({
+                    name: name,
+                    email: email,
+                    role: i === 0 ? "Leader" : "Member"
+                });
+            }
+
+            // Check for duplicate against existing teams in database
+            const existingTeams = getTeams();
+            for (const t of existingTeams) {
+                for (const m of t.members) {
+                    if (formEmails.has(m.email.toLowerCase())) {
+                        errEl.innerText = `Conflict: Email "${m.email}" is already registered in team "${t.name}"!`;
+                        errEl.classList.remove("hidden");
+                        return;
+                    }
+                }
+            }
+
+            // Add team
+            const newTeam = {
+                id: "T-" + Math.floor(100 + Math.random() * 900),
+                name: teamName,
+                track: track,
+                status: "Draft",
+                createdAt: new Date().toISOString().slice(0, 16).replace("T", " "),
+                members: newMembers
+            };
+
+            existingTeams.push(newTeam);
+            saveTeams(existingTeams);
+
+            alert(`Team "${teamName}" created successfully!`);
+            // Reset form
+            document.getElementById("team-form").reset();
+            switchTab("admin");
+        }
+
+        // ================= 6. CSV EXPORT =================
+        function exportCSV() {
+            const teams = getTeams();
+            if (teams.length === 0) {
+                alert("No teams to export!");
+                return;
+            }
+
+            // RFC 4180 CSV generation with escaped quotes
+            const headers = ["Team ID", "Team Name", "Track", "Status", "Member Count", "Members Details"];
+            const rows = teams.map(t => [
+                        t.id,
+                        `"${t.name.replace(/"/g, '""')}"`,
+                        t.track,
+                        t.status,
+                        t.members.length,
+                        `"${t.members.map(m => `${m.name} (${m.email} -${m.role})`).join("; ")}"`
+      ]);
+
+      const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(e => e.join(","))].join("\n");
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", `hackathon_teams_${new Date().toISOString().slice(0, 10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // ================= 7. MODAL & NAVIGATION =================
+    function viewTeamDetails(teamId) {
+      const teams = getTeams();
+      const team = teams.find(t => t.id === teamId);
+      if (!team) return;
+
+      document.getElementById("modal-team-name").innerText = team.name;
+      document.getElementById("modal-track").innerText = `Track: ${team.track} | Status: ${team.status}`;
+      document.getElementById("modal-date").innerText = team.createdAt;
+
+      const memContainer = document.getElementById("modal-members");
+      memContainer.innerHTML = "";
+      team.members.forEach(m => {
+        const item = document.createElement("div");
+        item.className = "flex justify-between items-center bg-slate-950 p-2.5 rounded border border-slate-800 text-xs";
+        item.innerHTML = `
+          <div>
+            <span class="font-bold text-white">${m.name}</span>
+            <span class="text-slate-400 block">${m.email}</span>
+          </div>
+          <span class="px-2 py-0.5 rounded bg-indigo-900/30 text-indigo-400 border border-indigo-700/40">${m.role}</span>
+        `;
+        memContainer.appendChild(item);
+      });
+
+      document.getElementById("detail-modal").classList.remove("hidden");
+    }
+
+    function closeModal() {
+      document.getElementById("detail-modal").classList.add("hidden");
+    }
+
+    function switchTab(tab) {
+      if (tab === "admin") {
+        document.getElementById("view-admin").classList.remove("hidden");
+        document.getElementById("view-create").classList.add("hidden");
+        document.getElementById("tab-admin-btn").className = "px-3 py-1.5 rounded-md text-sm font-medium bg-indigo-600 text-white transition";
+        document.getElementById("tab-create-btn").className = "px-3 py-1.5 rounded-md text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition";
+        renderTable();
+      } else {
+        document.getElementById("view-admin").classList.add("hidden");
+        document.getElementById("view-create").classList.remove("hidden");
+        document.getElementById("tab-create-btn").className = "px-3 py-1.5 rounded-md text-sm font-medium bg-indigo-600 text-white transition";
+        document.getElementById("tab-admin-btn").className = "px-3 py-1.5 rounded-md text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition";
+      }
+    }
+
+    function resetData() {
+      if (confirm("Reset to default sample teams?")) {
+        localStorage.removeItem("hackops_teams");
+        renderTable();
+      }
+    }
+
+    // Initial render
+    renderTable();
+    </script>
+</body>
+
+</html>
