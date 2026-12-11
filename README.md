@@ -3,7 +3,7 @@
 A lightweight, robust operations and participant management portal built for the Blockchain Students Chapter, RBU.
 
 ## 🚀 Live Demo & Links
-- **Live Deployed Application:** https://charming-centaur-22c1e9.netlify.app
+- **Live Deployed Application:** https://regal-semolina-b4f23b.netlify.app
 - **GitHub Repository:** https://github.com/pruthwak2109/Hackathon_operations
 
 ## 🛠 Technology Stack
