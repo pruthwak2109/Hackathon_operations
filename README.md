@@ -4,7 +4,7 @@ A lightweight, robust operations and participant management portal built for the
 
 ## 🚀 Live Demo & Links
 - **Live Deployed Application:** https://charming-centaur-22c1e9.netlify.app
-- **GitHub Repository:** [Paste your GitHub repo link here]
+- **GitHub Repository:** https://github.com/pruthwak2109/Hackathon_operations
 
 ## 🛠 Technology Stack
 - **Frontend Engine:** Vanilla JavaScript (ES6+), HTML5
